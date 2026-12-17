@@ -1,0 +1,6 @@
+# Local tools: index builder, dev server, tests. Not installed on Vercel.
+-r requirements.txt
+pandas>=2.1,<4
+python-dotenv>=1.0,<2
+uvicorn>=0.30,<1
+pytest>=8,<10

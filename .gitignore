@@ -1,0 +1,37 @@
+# Secrets – never commit
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Node / Vercel
+node_modules/
+.vercel/
+
+# Index-builder checkpoint cache (the finished index in data/index/ IS committed)
+data/index/.cache/
+data/index/*.tmp*
+
+# Evaluation output
+evaluation/results/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
+*.tmp
+*.swp

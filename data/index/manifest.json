@@ -1,0 +1,80 @@
+{
+  "embedding_model": "gemini-embedding-001",
+  "embedding_style": "task_type",
+  "created_at": "2026-12-17T00:05:27+00:00",
+  "dataset": "drug_consumption.csv",
+  "dataset_sha256": "ee5fc2245dac48d1eece76a48732fab418481b630444212c5114814671f51d91",
+  "dataset_rows": 1885,
+  "dataset_columns": 32,
+  "missing_ids": [
+    294,
+    299,
+    742
+  ],
+  "header_corrections": {
+    "Cannabis": "Caffeine",
+    "Chocolate": "Cannabis",
+    "Cocaine": "Chocolate",
+    "Caffeine": "Cocaine"
+  },
+  "documents": 1951,
+  "doc_type_counts": {
+    "dataset_overview": 1,
+    "codebook": 2,
+    "demographic_summary": 5,
+    "drug_summary": 19,
+    "drug_demographics": 19,
+    "personality_summary": 18,
+    "overclaimer_summary": 1,
+    "polydrug_summary": 1,
+    "record": 1885
+  },
+  "chunk_size": 1600,
+  "chunk_overlap": 150,
+  "filter_options": {
+    "gender": [
+      "Female",
+      "Male"
+    ],
+    "age_group": [
+      "18-24",
+      "25-34",
+      "35-44",
+      "45-54",
+      "55-64",
+      "65+"
+    ],
+    "country": [
+      "Australia",
+      "Canada",
+      "New Zealand",
+      "Other",
+      "Republic of Ireland",
+      "UK",
+      "USA"
+    ],
+    "education": [
+      "Left school before 16 years",
+      "Left school at 16 years",
+      "Left school at 17 years",
+      "Left school at 18 years",
+      "Some college or university, no certificate or degree",
+      "Professional certificate/diploma",
+      "University degree",
+      "Masters degree",
+      "Doctorate degree"
+    ],
+    "ethnicity": [
+      "Asian",
+      "Black",
+      "Mixed-Black/Asian",
+      "Mixed-White/Asian",
+      "Mixed-White/Black",
+      "Other",
+      "White"
+    ]
+  },
+  "format_version": 1,
+  "count": 1952,
+  "dimension": 768
+}

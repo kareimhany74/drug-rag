@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Drug Consumption Survey – RAG Assistant</title>
+  <meta name="description" content="Ask questions about the UCI drug consumption survey in English or Arabic. Answers are grounded in the data, with cited sources.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">◎</span>
+      <div>
+        <h1 data-i18n="title">Drug Consumption Survey</h1>
+        <p class="subtitle" data-i18n="subtitle">RAG assistant · Gemini · grounded answers with sources</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="langToggle" class="ghost" type="button" aria-label="Switch language">عربي</button>
+      <button id="settingsToggle" class="ghost" type="button" aria-controls="settings" aria-expanded="false">
+        <span aria-hidden="true">⚙</span> <span data-i18n="settings">Settings</span>
+      </button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" class="tab active" data-tab="chat" aria-selected="true" data-i18n="tabChat">Chat</button>
+    <button role="tab" class="tab" data-tab="inspector" aria-selected="false" data-i18n="tabInspector">Retrieval inspector</button>
+    <button role="tab" class="tab" data-tab="about" aria-selected="false" data-i18n="tabAbout">About the data</button>
+  </nav>
+
+  <div id="banner" class="banner" hidden></div>
+
+  <main>
+    <!-- Chat -->
+    <section id="tab-chat" class="panel active" role="tabpanel">
+      <div id="messages" class="messages" aria-live="polite">
+        <div id="welcome" class="welcome">
+          <h2 data-i18n="welcomeTitle">Ask anything about the survey</h2>
+          <p data-i18n="welcomeText">1,885 respondents · demographics · 7 personality scores · use of 19 substances. Every answer cites its sources as [S1], [S2]…</p>
+          <div id="examples" class="examples"></div>
+        </div>
+      </div>
+      <form id="composer" class="composer" autocomplete="off">
+        <textarea id="question" rows="1" dir="auto" maxlength="1000" data-i18n-placeholder="placeholder"
+                  placeholder="Ask a question about the dataset…" aria-label="Question"></textarea>
+        <button id="send" type="submit" class="primary" data-i18n="send">Send</button>
+      </form>
+      <p class="hint" data-i18n="hint">Enter to send · Shift+Enter for a new line</p>
+    </section>
+
+    <!-- Inspector -->
+    <section id="tab-inspector" class="panel" role="tabpanel" hidden>
+      <div class="card">
+        <h2 data-i18n="inspectorTitle">Retrieval inspector</h2>
+        <p class="muted" data-i18n="inspectorText">Runs only the vector search (no answer generation) so you can see exactly which chunks a question retrieves and how similar they are.</p>
+        <form id="inspectorForm" class="row">
+          <input id="inspectorQuery" type="text" dir="auto" data-i18n-placeholder="inspectorPlaceholder" placeholder="e.g. heroin use among people aged 18-24">
+          <button class="primary" type="submit" data-i18n="search">Search</button>
+        </form>
+        <p class="muted small" data-i18n="similarityNote">Similarity = cosine similarity between the question and chunk embeddings (vectors are normalised; 1 = same direction).</p>
+        <div id="inspectorResults"></div>
+      </div>
+    </section>
+
+    <!-- About -->
+    <section id="tab-about" class="panel" role="tabpanel" hidden>
+      <div id="aboutContent" class="card"></div>
+    </section>
+  </main>
+
+  <!-- Settings drawer -->
+  <aside id="settings" class="drawer" hidden aria-label="Settings">
+    <div class="drawer-head">
+      <h2 data-i18n="settings">Settings</h2>
+      <button id="settingsClose" class="ghost" type="button" aria-label="Close">✕</button>
+    </div>
+
+    <label class="field" id="accessField" hidden>
+      <span data-i18n="accessCode">Access code</span>
+      <input id="accessCode" type="password" autocomplete="off">
+    </label>
+
+    <label class="field">
+      <span data-i18n="model">Gemini model</span>
+      <select id="model"></select>
+    </label>
+
+    <label class="field">
+      <span><span data-i18n="topK">Respondent records (Top-K)</span>: <b id="topKVal"></b></span>
+      <input id="topK" type="range" min="0" max="20" step="1">
+    </label>
+    <label class="field">
+      <span><span data-i18n="summaryK">Statistics chunks</span>: <b id="summaryKVal"></b></span>
+      <input id="summaryK" type="range" min="0" max="10" step="1">
+    </label>
+    <label class="field">
+      <span><span data-i18n="threshold">Relevance threshold</span>: <b id="thresholdVal"></b></span>
+      <input id="threshold" type="range" min="0" max="1" step="0.01">
+    </label>
+    <label class="field">
+      <span data-i18n="scope">Search in</span>
+      <select id="scope">
+        <option value="all" data-i18n="scopeAll">Records + statistics</option>
+        <option value="records" data-i18n="scopeRecords">Respondent records only</option>
+        <option value="summaries" data-i18n="scopeSummaries">Dataset statistics only</option>
+      </select>
+    </label>
+
+    <details class="filters">
+      <summary data-i18n="filters">Filters (respondent records)</summary>
+      <div id="filterGroups"></div>
+    </details>
+
+    <div class="drawer-actions">
+      <button id="resetSettings" type="button" class="ghost" data-i18n="reset">Reset to defaults</button>
+      <button id="clearChat" type="button" class="danger" data-i18n="clear">Clear conversation</button>
+    </div>
+  </aside>
+  <div id="scrim" class="scrim" hidden></div>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>

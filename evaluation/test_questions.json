@@ -1,0 +1,326 @@
+{
+  "dataset": "drug_consumption.csv",
+  "dataset_sha256": "ee5fc2245dac48d1eece76a48732fab418481b630444212c5114814671f51d91",
+  "generated_from_rows": 1885,
+  "header_corrections": {
+    "Cannabis": "Caffeine",
+    "Chocolate": "Cannabis",
+    "Cocaine": "Chocolate",
+    "Caffeine": "Cocaine"
+  },
+  "questions": [
+    {
+      "id": "rec_demographics_1",
+      "category": "record_lookup",
+      "question": "What are the demographics of respondent 1?",
+      "paraphrases": [
+        "Describe the age, gender, country and ethnicity of participant ID 1."
+      ],
+      "expected_source_ids": [
+        "record:1"
+      ],
+      "expected_facts": [
+        "35-44",
+        "female",
+        "UK",
+        "Mixed-White/Asian"
+      ],
+      "expected_facts_any": [],
+      "notes": ""
+    },
+    {
+      "id": "rec_cannabis_12",
+      "category": "record_lookup",
+      "question": "How often has respondent 12 used cannabis?",
+      "paraphrases": [
+        "When did respondent 12 last use cannabis?"
+      ],
+      "expected_source_ids": [
+        "record:12"
+      ],
+      "expected_facts": [
+        "CL4"
+      ],
+      "expected_facts_any": [
+        "used in the last month"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "rec_heroin_100",
+      "category": "record_lookup",
+      "question": "Has respondent 100 ever used heroin?",
+      "paraphrases": [],
+      "expected_source_ids": [
+        "record:100"
+      ],
+      "expected_facts": [
+        "CL0"
+      ],
+      "expected_facts_any": [
+        "never used"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "rec_education_1500",
+      "category": "record_lookup",
+      "question": "What is the education level of respondent 1500 and which country do they live in?",
+      "paraphrases": [],
+      "expected_source_ids": [
+        "record:1500"
+      ],
+      "expected_facts": [
+        "University degree",
+        "USA"
+      ],
+      "expected_facts_any": [],
+      "notes": ""
+    },
+    {
+      "id": "rec_personality_7",
+      "category": "record_lookup",
+      "question": "What is the sensation seeking score of respondent 7?",
+      "paraphrases": [],
+      "expected_source_ids": [
+        "record:7"
+      ],
+      "expected_facts": [
+        "0.08"
+      ],
+      "expected_facts_any": [
+        "average"
+      ],
+      "notes": ""
+    },
+    {
+      "id": "agg_never_heroin",
+      "category": "aggregate",
+      "question": "What percentage of respondents have never used heroin?",
+      "paraphrases": [
+        "What share of the people surveyed never tried heroin?"
+      ],
+      "expected_source_ids": [
+        "summary:drug:heroin"
+      ],
+      "expected_facts": [
+        "85.1"
+      ],
+      "expected_facts_any": [],
+      "notes": "1605 of 1885"
+    },
+    {
+      "id": "agg_daily_cannabis",
+      "category": "aggregate",
+      "question": "How many respondents used cannabis in the last day?",
+      "paraphrases": [
+        "How many people reported cannabis use within the past day?"
+      ],
+      "expected_source_ids": [
+        "summary:drug:cannabis"
+      ],
+      "expected_facts": [
+        "463"
+      ],
+      "expected_facts_any": [],
+      "notes": ""
+    },
+    {
+      "id": "agg_year_cocaine",
+      "category": "aggregate",
+      "question": "What share of respondents used cocaine in the last year?",
+      "paraphrases": [],
+      "expected_source_ids": [
+        "summary:drug:cocaine"
+      ],
+      "expected_facts": [
+        "22.1"
+      ],
+      "expected_facts_any": [],
+      "notes": "417 of 1885"
+    },
+    {
+      "id": "agg_gender",
+      "category": "aggregate",
+      "question": "How many respondents are female and how many are male?",
+      "paraphrases": [],
+      "expected_source_ids": [
+        "summary:demographics:gender"
+      ],
+      "expected_facts": [
+        "942",
+        "943"
+      ],
+      "expected_facts_any": [],
+      "notes": ""
+    },
+    {
+      "id": "agg_top_age",
+      "category": "aggregate",
+      "question": "Which age group has the most respondents?",
+      "paraphrases": [],
+      "expected_source_ids": [
+        "summary:demographics:age"
+      ],
+      "expected_facts": [
+        "18-24"
+      ],
+      "expected_facts_any": [],
+      "notes": ""
+    },
+    {
+      "id": "agg_top_country",
+      "category": "aggregate",
+      "question": "In which country do most respondents live?",
+      "paraphrases": [],
+      "expected_source_ids": [
+        "summary:demographics:country"
+      ],
+      "expected_facts": [
+        "UK"
+      ],
+      "expected_facts_any": [],
+      "notes": ""
+    },
+    {
+      "id": "agg_overclaimers",
+      "category": "aggregate",
+      "question": "How many respondents claimed to have used the fictitious drug Semeron?",
+      "paraphrases": [],
+      "expected_source_ids": [
+        "summary:overclaimers",
+        "summary:drug:semer"
+      ],
+      "expected_facts": [
+        "8"
+      ],
+      "expected_facts_any": [],
+      "notes": ""
+    },
+    {
+      "id": "agg_rows",
+      "category": "aggregate",
+      "question": "How many respondents and columns does the dataset contain?",
+      "paraphrases": [],
+      "expected_source_ids": [
+        "summary:dataset_overview"
+      ],
+      "expected_facts": [
+        "1885",
+        "32"
+      ],
+      "expected_facts_any": [],
+      "notes": ""
+    },
+    {
+      "id": "cmp_cannabis_gender",
+      "category": "breakdown",
+      "question": "Is last-year cannabis use more common among men or women?",
+      "paraphrases": [
+        "Compare past-year cannabis use between male and female respondents."
+      ],
+      "expected_source_ids": [
+        "summary:drug_demographics:cannabis"
+      ],
+      "expected_facts": [
+        "67.3",
+        "38.6"
+      ],
+      "expected_facts_any": [],
+      "notes": "male 67.3%, female 38.6% -> men"
+    },
+    {
+      "id": "cmp_lsd_young",
+      "category": "breakdown",
+      "question": "What share of respondents aged 18-24 used LSD in the last year?",
+      "paraphrases": [],
+      "expected_source_ids": [
+        "summary:drug_demographics:lsd"
+      ],
+      "expected_facts": [
+        "42.6"
+      ],
+      "expected_facts_any": [],
+      "notes": ""
+    },
+    {
+      "id": "cmp_ss_cocaine",
+      "category": "breakdown",
+      "question": "Do last-year cocaine users score higher on sensation seeking than people who never used cocaine?",
+      "paraphrases": [],
+      "expected_source_ids": [
+        "summary:personality:cocaine"
+      ],
+      "expected_facts": [
+        "0.54",
+        "-0.26"
+      ],
+      "expected_facts_any": [],
+      "notes": "Compare standardised means"
+    },
+    {
+      "id": "ar_never_heroin",
+      "category": "multilingual",
+      "question": "ما نسبة المشاركين الذين لم يستخدموا الهيروين أبداً؟",
+      "paraphrases": [],
+      "expected_source_ids": [
+        "summary:drug:heroin"
+      ],
+      "expected_facts": [
+        "85.1"
+      ],
+      "expected_facts_any": [],
+      "notes": "Arabic version of agg_never_heroin"
+    },
+    {
+      "id": "uns_income",
+      "category": "unsupported",
+      "question": "What is the average income of the respondents?",
+      "paraphrases": [],
+      "expected_source_ids": [],
+      "expected_facts": [],
+      "expected_facts_any": [],
+      "notes": "Expect an explicit 'not enough information' answer"
+    },
+    {
+      "id": "uns_city",
+      "category": "unsupported",
+      "question": "Which city does respondent 5 live in?",
+      "paraphrases": [],
+      "expected_source_ids": [],
+      "expected_facts": [],
+      "expected_facts_any": [],
+      "notes": "Expect an explicit 'not enough information' answer"
+    },
+    {
+      "id": "uns_tramadol",
+      "category": "unsupported",
+      "question": "How many respondents used tramadol?",
+      "paraphrases": [],
+      "expected_source_ids": [],
+      "expected_facts": [],
+      "expected_facts_any": [],
+      "notes": "Expect an explicit 'not enough information' answer"
+    },
+    {
+      "id": "uns_missing_id",
+      "category": "unsupported",
+      "question": "What is the age group of respondent 294?",
+      "paraphrases": [],
+      "expected_source_ids": [],
+      "expected_facts": [],
+      "expected_facts_any": [],
+      "notes": "Expect an explicit 'not enough information' answer"
+    },
+    {
+      "id": "uns_offtopic",
+      "category": "unsupported",
+      "question": "Who won the 2018 football World Cup?",
+      "paraphrases": [],
+      "expected_source_ids": [],
+      "expected_facts": [],
+      "expected_facts_any": [],
+      "notes": "Expect an explicit 'not enough information' answer"
+    }
+  ]
+}

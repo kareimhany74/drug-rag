@@ -1,22 +1,10 @@
-"""In-memory vector index loaded from files committed to the repository.
-
-Files in ``data/index/`` (written by ``build_index.py``):
-
-* ``embeddings.npy``  - float16 matrix (n_chunks x dimension), rows L2-normalised
-* ``chunks.json.gz``  - {"ids": [...], "texts": [...], "metadatas": [...]}
-* ``manifest.json``   - embedding model, dimension, style, dataset facts
-
-Search is exact (brute force): one matrix-vector product over ~2,000 rows
-takes about a millisecond, so no approximate index is needed. Because rows
-and queries are unit vectors, the dot product *is* the cosine similarity
-(range -1..1). The value shown in the UI is that cosine similarity, not a
-converted distance.
-"""
+"""Vector index backed by Supabase (pgvector) with local NumPy fallback."""
 
 from __future__ import annotations
 
 import gzip
 import json
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -57,6 +45,29 @@ class Hit:
         return str(self.metadata.get("doc_type", ""))
 
 
+def _matches_where(metadata: dict[str, Any], where: dict[str, Any] | None) -> bool:
+    if not where:
+        return True
+    for key, condition in where.items():
+        if condition is None or condition == [] or condition == "":
+            continue
+        val = metadata.get(key)
+        if isinstance(condition, dict):
+            if "$ne" in condition and val == condition["$ne"]:
+                return False
+            if "$in" in condition and val not in set(condition["$in"]):
+                return False
+            if "$eq" in condition and val != condition["$eq"]:
+                return False
+        elif isinstance(condition, (list, tuple, set)):
+            if val not in set(condition):
+                return False
+        else:
+            if val != condition:
+                return False
+    return True
+
+
 def _condition_mask(values: list[Any], condition: Any) -> np.ndarray:
     if isinstance(condition, dict):
         if "$ne" in condition:
@@ -77,7 +88,7 @@ def _condition_mask(values: list[Any], condition: Any) -> np.ndarray:
 
 class VectorIndex:
     def __init__(self, ids: list[str], texts: list[str], metadatas: list[dict], vectors: np.ndarray,
-                 manifest: dict | None = None) -> None:
+                 manifest: dict | None = None, supabase_client: Any = None) -> None:
         if not (len(ids) == len(texts) == len(metadatas) == len(vectors)):
             raise IndexCorrupt(
                 f"Index parts disagree: {len(ids)} ids, {len(texts)} texts, "
@@ -88,45 +99,72 @@ class VectorIndex:
         vectors = np.asarray(vectors, dtype=np.float32)
         norms = np.linalg.norm(vectors, axis=1, keepdims=True)
         norms[norms == 0] = 1.0
-        self.vectors = vectors / norms  # re-normalise after float16 storage
+        self.vectors = vectors / norms
         self.ids = ids
         self.texts = texts
         self.metadatas = metadatas
         self.manifest = manifest or {}
+        self.supabase = supabase_client
         self._columns: dict[str, list[Any]] = {}
+
+    @classmethod
+    def _init_supabase(cls) -> Any:
+        url = os.environ.get("SUPABASE_URL", "").strip()
+        key = os.environ.get("SUPABASE_KEY", "").strip()
+        if not url or not key:
+            return None
+        try:
+            from supabase import create_client
+            client = create_client(url, key)
+            logger.info("Connected to Supabase pgvector database")
+            return client
+        except Exception as exc:
+            logger.warning("Failed to initialize Supabase client: %s", exc)
+            return None
 
     # -- loading ------------------------------------------------------------------
     @classmethod
     def load(cls, index_dir: Path) -> "VectorIndex":
         index_dir = Path(index_dir)
+        supabase_client = cls._init_supabase()
+        manifest_path = index_dir / MANIFEST_FILE
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {}
+
+        # Load local metadata/vectors if present (keeps __len__ & dimension working cleanly)
         paths = [index_dir / name for name in (EMBEDDINGS_FILE, CHUNKS_FILE, MANIFEST_FILE)]
+        if all(p.exists() for p in paths):
+            if int(manifest.get("format_version", 0)) != INDEX_FORMAT_VERSION:
+                raise IndexCorrupt("Index format version mismatch: rebuild with `python build_index.py`.")
+            with gzip.open(index_dir / CHUNKS_FILE, "rt", encoding="utf-8") as handle:
+                chunks = json.load(handle)
+            vectors = np.load(index_dir / EMBEDDINGS_FILE, allow_pickle=False)
+            index = cls(chunks["ids"], chunks["texts"], chunks["metadatas"], vectors, manifest,
+                        supabase_client=supabase_client)
+            backend = "Supabase pgvector" if supabase_client else "local NumPy"
+            logger.info("Loaded vector index (%s): %d chunks x %d dims", backend, len(index), index.dimension)
+            return index
+
+        if supabase_client is not None:
+            return cls([], [], [], np.zeros((0, int(manifest.get("dimension", 768))), dtype=np.float32),
+                       manifest, supabase_client=supabase_client)
+
         missing = [p.name for p in paths if not p.exists()]
-        if missing:
-            raise IndexNotFound(
-                f"Vector index not found in {index_dir} (missing {', '.join(missing)}). "
-                "Run `python build_index.py` locally with your GEMINI_API_KEY, then commit data/index/."
-            )
-        manifest = json.loads((index_dir / MANIFEST_FILE).read_text(encoding="utf-8"))
-        if int(manifest.get("format_version", 0)) != INDEX_FORMAT_VERSION:
-            raise IndexCorrupt("Index format version mismatch: rebuild with `python build_index.py`.")
-        with gzip.open(index_dir / CHUNKS_FILE, "rt", encoding="utf-8") as handle:
-            chunks = json.load(handle)
-        vectors = np.load(index_dir / EMBEDDINGS_FILE, allow_pickle=False)
-        index = cls(chunks["ids"], chunks["texts"], chunks["metadatas"], vectors, manifest)
-        expected_dim = int(manifest.get("dimension", index.dimension))
-        if index.dimension != expected_dim:
-            raise IndexCorrupt(f"Vectors have dimension {index.dimension}, manifest says {expected_dim}")
-        logger.info("Loaded vector index: %d chunks x %d dims (%s)", len(index), index.dimension,
-                    manifest.get("embedding_model"))
-        return index
+        raise IndexNotFound(
+            f"Vector index not found in {index_dir} (missing {', '.join(missing)}) "
+            "and SUPABASE_URL/SUPABASE_KEY are not configured."
+        )
 
     # -- properties ---------------------------------------------------------------
     def __len__(self) -> int:
-        return len(self.ids)
+        if self.ids:
+            return len(self.ids)
+        return int(self.manifest.get("count", 0))
 
     @property
     def dimension(self) -> int:
-        return int(self.vectors.shape[1]) if self.vectors.ndim == 2 and len(self.vectors) else 0
+        if self.vectors.ndim == 2 and self.vectors.shape[1] > 0:
+            return int(self.vectors.shape[1])
+        return int(self.manifest.get("dimension", 768))
 
     def column(self, key: str) -> list[Any]:
         if key not in self._columns:
@@ -136,23 +174,69 @@ class VectorIndex:
     # -- search -----------------------------------------------------------------------
     def mask(self, where: dict[str, Any] | None) -> np.ndarray:
         """Boolean mask for an AND of conditions: value, list (in), {"$ne"|"$in"|"$eq": ...}."""
-        result = np.ones(len(self), dtype=bool)
+        result = np.ones(len(self.ids), dtype=bool)
         for key, condition in (where or {}).items():
             if condition is None or condition == [] or condition == "":
                 continue
             result &= _condition_mask(self.column(key), condition)
         return result
 
+    def _search_supabase(self, query_vec: list[float], top_k: int,
+                         where: dict[str, Any] | None = None) -> list[Hit] | None:
+        if self.supabase is None:
+            return None
+        try:
+            # Fetch extra candidates if we need to apply metadata filters
+            fetch_k = top_k * 5 if where else top_k
+            resp = self.supabase.rpc(
+                "match_rag_chunks",
+                {
+                    "query_embedding": query_vec,
+                    "match_count": fetch_k,
+                    "match_threshold": 0.0,
+                },
+            ).execute()
+            rows = resp.data or []
+            hits: list[Hit] = []
+            for row in rows:
+                meta = row.get("metadata") or {}
+                if not _matches_where(meta, where):
+                    continue
+                hits.append(
+                    Hit(
+                        chunk_id=str(row.get("id", "")),
+                        text=str(row.get("content", "")),
+                        metadata=meta,
+                        similarity=float(row.get("similarity", 0.0)),
+                    )
+                )
+                if len(hits) >= top_k:
+                    break
+            return hits
+        except Exception as exc:
+            logger.warning("Supabase search failed, falling back to local index: %s", exc)
+            return None
+
     def search(self, query_vector: np.ndarray, top_k: int, where: dict[str, Any] | None = None) -> list[Hit]:
-        if top_k <= 0 or not len(self):
+        if top_k <= 0:
             return []
         q = np.asarray(query_vector, dtype=np.float32).reshape(-1)
-        if q.shape[0] != self.dimension:
-            raise ValueError(f"Query dimension {q.shape[0]} != index dimension {self.dimension}")
         norm = float(np.linalg.norm(q))
         if norm == 0:
             raise ValueError("Query vector is all zeros")
         q = q / norm
+
+        # 1. Primary path: Supabase pgvector RPC
+        if self.supabase is not None:
+            sb_hits = self._search_supabase(q.tolist(), top_k, where)
+            if sb_hits is not None:
+                return sb_hits
+
+        # 2. Fallback: local NumPy matrix-vector product
+        if not self.ids:
+            return []
+        if q.shape[0] != self.dimension:
+            raise ValueError(f"Query dimension {q.shape[0]} != index dimension {self.dimension}")
         candidates = np.flatnonzero(self.mask(where))
         if candidates.size == 0:
             return []
